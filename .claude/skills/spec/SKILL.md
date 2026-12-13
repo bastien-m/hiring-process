@@ -56,7 +56,7 @@ how to check that it works.
 
 Add a `## Open questions` section at the end only while some remain. Remove it once they are answered.
 
-"How to achieve it" gives direction without doing the work: name the files, models, endpoints and libraries involved, but don't include code. Check names against the repo, and make clear which ones don't exist yet.
+"How to achieve it" gives direction without doing the work: name the files, models, endpoints and libraries involved, but don't include code. Check names against the repo, and make clear which ones don't exist yet. For backend work, load the `backend-conventions` skill so that the approach fits the project's structure and naming.
 
 Write cards in English unless the user asks for another language.
 

@@ -71,7 +71,7 @@ If the documentation contradicts the card, stop and discuss it. If it contradict
 ### Write the code
 
 - Stay within the card. Report unrelated problems instead of fixing them; they can become cards of their own.
-- Follow the conventions of the existing code.
+- For backend code, load the `backend-conventions` skill and follow it. Elsewhere, follow the conventions of the existing code.
 - Cover the behaviour described in "Need" with tests, including the edge cases listed. For a `fix`, write a test that fails without the fix.
 - If the agreed approach turns out not to work, stop and discuss it rather than quietly building something else.
 
