@@ -50,7 +50,7 @@ Name it from the card title: `<type>/<name-in-kebab-case>`, keeping the type pre
 - `feat: let recruiters create a job offer` → `feat/create-job-offer`
 - `fix: reject empty candidate email` → `fix/reject-empty-candidate-email`
 
-Run `git status` first. If there are uncommitted changes, they are the user's: ask what to do with them, and never stash, discard or carry them over on your own. Start from an up-to-date `main`, unless the user names another base or the card depends on a branch that isn't merged yet, in which case ask.
+Run `git status` first. If there are uncommitted changes, they are the user's: ask what to do with them, and never stash, discard or carry them over on your own. Start from an up-to-date `develop`, never from `main`, unless the user names another base or the card depends on a branch that isn't merged yet, in which case ask.
 
 Once the branch exists, move the card to **in progress**.
 
