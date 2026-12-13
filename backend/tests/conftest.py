@@ -40,7 +40,7 @@ def engine(alembic_config: Config) -> Iterator[Engine]:
         pytest.exit(f"Refusing to run tests on database {get_settings().db_name!r}", returncode=1)
 
     create_test_database()
-    engine = get_engine()
+    engine = build_engine(get_settings())
     with engine.begin() as connection:
         # Last check before deleting everything, on the connection that does it
         if connection.scalar(text("SELECT current_database()")) != TEST_DB_NAME:
@@ -63,8 +63,12 @@ def session(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(session: Session) -> Iterator[TestClient]:
+def client(engine: Engine, session: Session) -> Iterator[TestClient]:
     """An API client using the same session as the test."""
+    app.dependency_overrides[get_engine] = lambda: engine
     app.dependency_overrides[get_session] = lambda: session
-    yield TestClient(app)
-    app.dependency_overrides.clear()
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.clear()

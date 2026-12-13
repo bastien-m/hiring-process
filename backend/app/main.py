@@ -1,6 +1,4 @@
 import logging
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI, Response, status
@@ -8,20 +6,12 @@ from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import select
 
-from app.db import SessionDep, get_engine
+from app.db import SessionDep
 
 logger = logging.getLogger(__name__)
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    # Fails at startup if the configuration is invalid, but does not need the database to be up
-    engine = get_engine()
-    yield
-    engine.dispose()
-
-
-app = FastAPI(title="Hiring-API", lifespan=lifespan)
+app = FastAPI(title="Hiring-API")
 
 
 class Health(BaseModel):

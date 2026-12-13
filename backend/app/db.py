@@ -1,5 +1,4 @@
 from collections.abc import Iterator
-from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends
@@ -20,15 +19,24 @@ def build_engine(settings: Settings) -> Engine:
     )
 
 
-@lru_cache
-def get_engine() -> Engine:
-    """The application's only engine. Creating it does not connect to the database."""
-    return build_engine(get_settings())
+def get_engine() -> Iterator[Engine]:
+    """The application's only engine, created at startup and closed at shutdown.
+
+    Creating it fails if the configuration is invalid, but does not need the database to be up.
+    """
+    engine = build_engine(get_settings())
+    try:
+        yield engine
+    finally:
+        engine.dispose()
 
 
-def get_session() -> Iterator[Session]:
+EngineDep = Annotated[Engine, Depends(get_engine, scope="lifespan")]
+
+
+def get_session(engine: EngineDep) -> Iterator[Session]:
     """One session per request. Endpoints commit explicitly; anything uncommitted is rolled back."""
-    with Session(get_engine()) as session:
+    with Session(engine) as session:
         yield session
 
 

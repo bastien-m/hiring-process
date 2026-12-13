@@ -2,10 +2,9 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
 
 from app.config import Settings
-from app.db import build_engine, get_session
+from app.db import build_engine, get_engine
 from app.main import app
 
 
@@ -13,14 +12,12 @@ from app.main import app
 def client_without_database() -> Iterator[TestClient]:
     # Nothing listens on port 1
     engine = build_engine(Settings(db_port=1))
-
-    def get_broken_session() -> Iterator[Session]:
-        with Session(engine) as session:
-            yield session
-
-    app.dependency_overrides[get_session] = get_broken_session
-    yield TestClient(app)
-    app.dependency_overrides.clear()
+    app.dependency_overrides[get_engine] = lambda: engine
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.clear()
 
 
 def test_health_is_ok_when_database_is_reachable(client: TestClient) -> None:
