@@ -5,19 +5,19 @@ description: Conventions for the hiring-process backend (FastAPI, SQLModel, Post
 
 # Backend conventions
 
-How backend code is organised and written in this project. Selected from https://github.com/zhanymkanov/fastapi-best-practices (read in December 2026) and adapted to our stack, which is **sync** SQLModel on Postgres.
+How backend code is organised and written in this project. Based on https://github.com/zhanymkanov/fastapi-best-practices (read in December 2026), a widely used community guide, and applied to our stack: **async** SQLModel on Postgres.
 
-When sources disagree, the order is: the Trello card, the official FastAPI documentation for the installed version (and the `fastapi` skill), this file, then the repository above. Its examples are async and some predate current FastAPI, so don't copy them as they are.
+When sources disagree, the order is: the Trello card, the official FastAPI documentation for the installed version (and the `fastapi` skill), the repository above, then this file. Where this file departs from the repository, the reason is in the last section. Some of its examples predate current FastAPI, so follow the principle rather than copying the code.
 
 ## Structure: by domain
 
-One package per business domain in `backend/app/`, not one folder per file type:
+One package per business domain in `backend/src/`, not one folder per file type:
 
 ```
-app/
+src/
 ├── main.py            # creates the app, includes the routers
 ├── config.py          # global settings
-├── db.py              # engine and SessionDep
+├── database.py        # async engine and SessionDep
 └── <domain>/          # e.g. candidates, job_offers
     ├── router.py        # endpoints, as thin as possible
     ├── service.py       # business logic and queries
@@ -29,12 +29,12 @@ app/
 
 - Create only the files the domain needs. Add `config.py`, `constants.py` or `utils.py` when there is something to put in them.
 - Tests follow the same layout: `tests/<domain>/`.
-- Between domains, import the module under an explicit name (`from app.candidates import service as candidates_service`), never `*`.
+- Between domains, import the module under an explicit name (`from src.candidates import service as candidates_service`), never `*`.
 
 ## Routes
 
-- Use `def` for anything that touches the database or another blocking library: our sessions are sync. An `async def` that blocks freezes the whole API.
-- Use `async def` only when everything slow inside is awaited.
+- Use `async def` for routes that use the database, and `await` every session call.
+- Never block inside `async def`: it freezes the whole API. With a library that has no async version, use a `def` route, or Asyncer if the route also has to await something.
 - CPU-heavy work goes in neither: it needs a separate worker process.
 - Keep URLs resource-oriented, and use the same path parameter name for the same thing everywhere (`candidate_id`), so that dependencies can be shared.
 - Document what the return type doesn't say: success status code, and `responses` for expected errors.
@@ -45,11 +45,12 @@ app/
 - Use them to validate against the database, not only to inject objects. A dependency loads the resource, raises if it is missing or not allowed, and returns it. Routes then receive a valid object, and the check is written and tested once.
 - Chain small dependencies rather than writing a big one (candidate exists → candidate belongs to this recruiter). A dependency used several times in a request runs only once.
 - Declare them as `Annotated` aliases (`CandidateDep`), not as default values.
-- `def` if they use the session or block. `async def` for small ones that do no I/O, which avoids a thread.
+- `async def` by default, including for small ones that do no I/O: a `def` dependency runs in a thread. Use `def` only if it blocks.
 
 ## Models
 
 - Separate table models from what the API receives and returns. Never return a table model directly: a column added later would leak.
+- API schemas inherit from one shared base model, which writes datetimes in a single format with an explicit timezone. It doesn't exist yet: create it in `src/schemas.py` with the first domain that needs a schema. Table models don't use it.
 - Put validation in the types: `Field` limits, `EmailStr`, `StrEnum`...
 - Don't combine a constraint with a contradictory default (`Field(ge=18, default=None)`). A field is either required or explicitly optional.
 - The message of a `ValueError` raised in a validator of a request model is sent to the client. Write it for them, with nothing internal in it.
@@ -61,19 +62,20 @@ app/
 - Prefix tables that belong together (`interview`, `interview_feedback`).
 - `_at` suffix for datetimes, `_date` for dates.
 - Same name for the same foreign key in every table.
-- Constraint and index names come from the naming convention set in `app/__init__.py`. Check constraints need an explicit name.
+- Constraint and index names follow the Postgres style (`candidate_email_key`), through the naming convention set in `src/__init__.py`. Check constraints need an explicit name.
+- Load related objects explicitly in the query (`selectinload`, or a join). Reading a relationship that isn't loaded triggers a query, which fails with an async session.
 - Let Postgres do joins, filters, sorting and aggregation instead of loading rows and processing them in Python. Avoid one query per row.
 
 ## Migrations
 
-- One migration per change, with a message that describes it (`add job offer status`).
+- One migration per change, with a message that describes it (`add job offer status`). It becomes the file name, after the date: `2026-12-13_add_job_offer_status.py`. Don't reuse a message on the same day: the file names would collide.
 - Fixed content: the structure must not depend on data or on application code that may change.
 - Reversible: write a working `downgrade`, and try it. Review what autogenerate produced before committing.
 - Import each new `models.py` in `migrations/env.py`, or its tables are not seen.
 
 ## Settings
 
-Global settings stay in `app/config.py`. When a domain has its own, give it a `BaseSettings` class in its `config.py` with an environment prefix, read through a cached function like `get_settings`, not an instance created on import.
+Global settings stay in `src/config.py`. When a domain has its own, give it a `BaseSettings` class in its `config.py` with an environment prefix, read through a cached function like `get_settings`, not an instance created on import.
 
 ## Background work
 
@@ -83,21 +85,20 @@ Global settings stay in `app/config.py`. When a domain has its own, give it a `B
 
 - Test against the real test database, through the fixtures in `tests/conftest.py`. Don't mock the database.
 - Replace external services and authentication with `app.dependency_overrides`, not by patching internals.
-- `TestClient` and normal `def` tests.
+- Tests that call the API or the database are `async def` and use the `client` (HTTPX `AsyncClient`) and `session` fixtures. They need no marker: `anyio_mode` is `auto`. Tests that run Alembic commands stay `def`, because Alembic starts its own event loop.
 
 ## Authentication
 
 For JWT, use PyJWT. `python-jose` is unmaintained.
 
-## Deliberately not followed
+## Where we differ from the repository
+
+Only where the official documentation, or the `fastapi` skill, says otherwise:
 
 | Recommendation in the repository | Here |
 | --- | --- |
-| Async SQLAlchemy, async test client | Sync, decided in the card that set up the database. Changing this is a project decision, not something to do in passing. |
-| `src/` folder, `database.py` | `app/` and `db.py`, already in place |
 | Settings object created on import | Cached function, as in the FastAPI documentation, so tests can change the configuration first |
-| Custom base model that formats datetimes | Pydantic's ISO 8601 output is enough |
 | `run_in_threadpool` for sync libraries | A `def` route, or Asyncer as the `fastapi` skill recommends |
-| `<table>_<column>_key` style constraint names | The convention in `app/__init__.py` |
+| `Depends()` as a default value, `pytest.mark.asyncio` | `Annotated` and AnyIO, as in the FastAPI documentation |
 
 Worth doing later, through its own card: hiding the API docs outside development.
