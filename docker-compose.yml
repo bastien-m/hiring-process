@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hiring
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+      POSTGRES_DB: hiring
+    secrets:
+      - pg_password
+    ports:
+      # 5432 is already used on the host; only reachable from this machine
+      - "127.0.0.1:5632:5432"
+    volumes:
+      # Postgres 18+ images expect the mount here, not on /var/lib/postgresql/data
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hiring -d hiring"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+secrets:
+  pg_password:
+    file: ./secrets/pg_password.txt
+
+volumes:
+  db_data:
