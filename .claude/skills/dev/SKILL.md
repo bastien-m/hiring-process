@@ -56,8 +56,22 @@ Once the branch exists, move the card to **in progress**.
 
 ## 4. Implement
 
+### FastAPI: read the documentation first
+
+Before writing or changing any code related to FastAPI (routes, dependencies, settings, lifespan, request and response models, database sessions, API tests...), read the documentation on each FastAPI feature the card needs. Do it even when you know the answer: your knowledge may be older than the installed version.
+
+1. Load the `fastapi` skill, then read the files in its `references/` folder that cover those features. Its main page is only a summary.
+2. Read the matching pages of the official documentation, for the installed version (`uv pip list` in `backend/`). The Markdown source is the easiest to read, and is tagged by version:
+   - page: `https://raw.githubusercontent.com/fastapi/fastapi/<version>/docs/en/docs/<path>.md`
+   - list of pages: `https://raw.githubusercontent.com/fastapi/fastapi/<version>/docs/en/mkdocs.yml`
+   - the same page on the website: `https://fastapi.tiangolo.com/<path>/`
+
+If the documentation contradicts the card, stop and discuss it. If it contradicts existing code, follow the documentation for the new code and report the difference. If a page can't be read, say so at handover instead of relying on memory silently.
+
+### Write the code
+
 - Stay within the card. Report unrelated problems instead of fixing them; they can become cards of their own.
-- Follow the conventions of the existing code, and use the `fastapi` skill for API work.
+- Follow the conventions of the existing code.
 - Cover the behaviour described in "Need" with tests, including the edge cases listed. For a `fix`, write a test that fails without the fix.
 - If the agreed approach turns out not to work, stop and discuss it rather than quietly building something else.
 
@@ -77,5 +91,6 @@ Then tell the user:
 - what now works, and which files matter most for the review
 - the result of the checks
 - anything that differs from the card, and the choices you made yourself
+- the documentation pages you read, and what they changed or confirmed
 
 Leave the card in **in progress**. When the user asks for changes, make them on the same branch, run the checks again and hand over again.
