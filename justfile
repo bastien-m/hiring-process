@@ -8,7 +8,7 @@ dev:
 check: 
     cd backend && uv run ruff check . 
     cd backend && uv run ruff format --check .
-    cd backend && uv run mypy app
+    cd backend && uv run mypy src
 
 fix:
     cd backend && uv run ruff check --fix .

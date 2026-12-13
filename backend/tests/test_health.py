@@ -1,36 +1,18 @@
-from collections.abc import Iterator
-
 import pytest
-from fastapi.testclient import TestClient
-
-from app.config import Settings
-from app.db import build_engine, get_engine
-from app.main import app
+from httpx import AsyncClient
 
 
-@pytest.fixture
-def client_without_database() -> Iterator[TestClient]:
-    # Nothing listens on port 1
-    engine = build_engine(Settings(db_port=1))
-    app.dependency_overrides[get_engine] = lambda: engine
-    try:
-        with TestClient(app) as client:
-            yield client
-    finally:
-        app.dependency_overrides.clear()
-
-
-def test_health_is_ok_when_database_is_reachable(client: TestClient) -> None:
-    response = client.get("/health")
+async def test_health_is_ok_when_database_is_reachable(client: AsyncClient) -> None:
+    response = await client.get("/health")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
 
-def test_health_is_503_when_database_is_unreachable(
-    client_without_database: TestClient, caplog: pytest.LogCaptureFixture
+async def test_health_is_503_when_database_is_unreachable(
+    client_without_database: AsyncClient, caplog: pytest.LogCaptureFixture
 ) -> None:
-    response = client_without_database.get("/health")
+    response = await client_without_database.get("/health")
 
     assert response.status_code == 503
     # The exact body: no connection details

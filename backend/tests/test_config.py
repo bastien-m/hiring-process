@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from app.config import Settings
+from src.config import Settings
 
 
 def test_password_is_read_from_file_without_trailing_newline(tmp_path: Path) -> None:

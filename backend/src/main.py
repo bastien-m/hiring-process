@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import select
 
-from app.db import SessionDep
+from src.database import SessionDep
 
 logger = logging.getLogger(__name__)
 
@@ -28,9 +28,9 @@ class Item(BaseModel):
     "/health",
     responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"model": Health, "description": "Database unreachable"}},
 )
-def health(session: SessionDep, response: Response) -> Health:
+async def health(session: SessionDep, response: Response) -> Health:
     try:
-        session.exec(select(1)).one()
+        (await session.exec(select(1))).one()
     except SQLAlchemyError:
         logger.exception("Health check failed: database unreachable")
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
