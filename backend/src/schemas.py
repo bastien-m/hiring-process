@@ -21,3 +21,17 @@ class ErrorResponse(ApiModel):
     """The body of the errors raised with HTTPException."""
 
     detail: str
+
+
+class ValidationErrorDetail(ApiModel):
+    """One problem in a request. The submitted value is left out on purpose: it may be a password."""
+
+    type: str
+    loc: list[str | int]
+    msg: str
+
+
+class ValidationErrorResponse(ApiModel):
+    """The body of the 422 errors, in place of FastAPI's own."""
+
+    detail: list[ValidationErrorDetail]
