@@ -58,7 +58,7 @@ src/
 
 ## Database
 
-- Names in `snake_case`, tables in the singular (`candidate`, `job_offer`). SQLModel's default is the class name in lowercase without separators (`joboffer`), so set `__tablename__` for names of several words.
+- Names in `snake_case`, tables in the singular (`candidate`, `job_offer`). SQLModel's default is the class name in lowercase without separators (`joboffer`), so set `__tablename__` for names of several words, followed by `# pyright: ignore[reportAssignmentType]`: VS Code wrongly reports an error there.
 - Prefix tables that belong together (`interview`, `interview_feedback`).
 - `_at` suffix for datetimes, `_date` for dates.
 - Same name for the same foreign key in every table.
