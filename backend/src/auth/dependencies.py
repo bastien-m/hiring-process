@@ -1,12 +1,13 @@
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import Cookie, Depends
+from fastapi import Cookie, Depends, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from src.auth import service
 from src.auth.config import get_auth_settings
 from src.auth.exceptions import NotAuthenticated
 from src.database import SessionDep
+from src.schemas import ErrorResponse
 from src.users.models import User
 
 
@@ -31,5 +32,10 @@ async def get_current_user(access_token: AccessTokenDep, secret: JwtSecretDep, s
     return user
 
 
-# Add it to an endpoint to require a signed-in user
+# Requires a signed-in user, on an endpoint or a whole router
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+# Documents the error of CurrentUserDep, to pass as `responses` along with it
+NOT_AUTHENTICATED_RESPONSE: dict[int | str, dict[str, Any]] = {
+    status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse, "description": "Not signed in"}
+}

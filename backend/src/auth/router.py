@@ -1,11 +1,10 @@
 import uuid
-from typing import Any
 
 from fastapi import APIRouter, Response, status
 
 from src.auth import service
 from src.auth.config import get_auth_settings
-from src.auth.dependencies import CurrentUserDep, JwtSecretDep, RefreshTokenCookie
+from src.auth.dependencies import NOT_AUTHENTICATED_RESPONSE, CurrentUserDep, JwtSecretDep, RefreshTokenCookie
 from src.auth.exceptions import NotAuthenticated
 from src.auth.schemas import AccessTokenResponse, SigninRequest
 from src.database import SessionDep
@@ -17,10 +16,6 @@ REFRESH_TOKEN_COOKIE = "refresh_token"
 router = APIRouter(tags=["auth"])
 
 
-def unauthorized(description: str) -> dict[int | str, dict[str, Any]]:
-    return {status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse, "description": description}}
-
-
 def access_token_response(response: Response, user_id: uuid.UUID, secret: str) -> AccessTokenResponse:
     response.headers["Cache-Control"] = "no-store"
     lifetime = get_auth_settings().access_token_lifetime
@@ -29,7 +24,10 @@ def access_token_response(response: Response, user_id: uuid.UUID, secret: str) -
     )
 
 
-@router.post("/signin", responses=unauthorized("Incorrect email or password"))
+@router.post(
+    "/signin",
+    responses={status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse, "description": "Incorrect email or password"}},
+)
 async def signin(
     data: SigninRequest, response: Response, session: SessionDep, secret: JwtSecretDep
 ) -> AccessTokenResponse:
@@ -49,7 +47,7 @@ async def signin(
     return access_token_response(response, user.id, secret)
 
 
-@router.post("/refresh", responses=unauthorized("Not signed in, or signed in too long ago"))
+@router.post("/refresh", responses=NOT_AUTHENTICATED_RESPONSE)
 async def refresh(
     response: Response, session: SessionDep, secret: JwtSecretDep, refresh_token: RefreshTokenCookie = None
 ) -> AccessTokenResponse:
@@ -70,6 +68,6 @@ async def signout(response: Response, session: SessionDep, refresh_token: Refres
     )
 
 
-@router.get("/me", responses=unauthorized("Not signed in"))
+@router.get("/me", responses=NOT_AUTHENTICATED_RESPONSE)
 async def read_current_user(user: CurrentUserDep) -> UserResponse:
     return UserResponse.model_validate(user)
