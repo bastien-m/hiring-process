@@ -12,13 +12,17 @@ PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
 
 
-def check_password_rules(password: SecretStr) -> SecretStr:
-    value = password.get_secret_value()
+def check_password_characters(password: SecretStr) -> SecretStr:
     try:
-        value.encode()
+        password.get_secret_value().encode()
     except UnicodeEncodeError:
         # JSON can carry broken characters ("\\ud800"), which can't be hashed
         raise PydanticCustomError("password_characters", "The password contains invalid characters") from None
+    return password
+
+
+def check_password_rules(password: SecretStr) -> SecretStr:
+    value = password.get_secret_value()
     rules = {
         f"at least {PASSWORD_MIN_LENGTH} characters": len(value) >= PASSWORD_MIN_LENGTH,
         f"at most {PASSWORD_MAX_LENGTH} characters": len(value) <= PASSWORD_MAX_LENGTH,
@@ -33,10 +37,15 @@ def check_password_rules(password: SecretStr) -> SecretStr:
     return password
 
 
+# Two emails that only differ by case are the same login
+LowercaseEmail = Annotated[EmailStr, AfterValidator(str.lower)]
+
+
 class SignupRequest(ApiModel):
-    email: Annotated[EmailStr, AfterValidator(str.lower)]
+    email: LowercaseEmail
     password: Annotated[
         SecretStr,
+        AfterValidator(check_password_characters),
         AfterValidator(check_password_rules),
         Field(
             description=f"{PASSWORD_MIN_LENGTH} to {PASSWORD_MAX_LENGTH} characters, "

@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import select
 
+from src.auth.router import router as auth_router
 from src.database import SessionDep
 from src.exceptions import validation_error_handler
 from src.schemas import ValidationErrorResponse
@@ -24,6 +25,7 @@ app = FastAPI(
 )
 app.exception_handler(RequestValidationError)(validation_error_handler)
 app.include_router(users_router)
+app.include_router(auth_router)
 
 
 class Health(BaseModel):
