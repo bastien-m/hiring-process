@@ -8,7 +8,7 @@ dev:
 check: 
     cd backend && uv run ruff check . 
     cd backend && uv run ruff format --check .
-    cd backend && uv run mypy app
+    cd backend && uv run mypy src
 
 fix:
     cd backend && uv run ruff check --fix .
@@ -20,3 +20,11 @@ test *args:
 # Install dependencies
 sync:
     cd backend && uv sync
+
+# Apply all pending database migrations
+migrate:
+    cd backend && uv run alembic upgrade head
+
+# Generate a migration from the models, e.g. just migration "add job offer"
+migration message:
+    cd backend && uv run alembic revision --autogenerate -m {{quote(message)}}
