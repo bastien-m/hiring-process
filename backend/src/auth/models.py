@@ -8,7 +8,7 @@ from sqlmodel import Field, SQLModel
 class RefreshToken(SQLModel, table=True):
     """A signed-in browser. Deleting the row signs it out."""
 
-    __tablename__ = "refresh_token"
+    __tablename__ = "refresh_token"  # pyright: ignore[reportAssignmentType]
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID = Field(foreign_key="user_account.id", ondelete="CASCADE", index=True)
