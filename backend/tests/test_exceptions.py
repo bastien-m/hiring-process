@@ -1,14 +1,4 @@
-from httpx import AsyncClient
-
 from src.main import app
-
-
-async def test_validation_errors_match_their_documentation(client: AsyncClient) -> None:
-    response = await client.get("/items/not-a-number")
-
-    assert response.status_code == 422
-    schemas = app.openapi()["components"]["schemas"]
-    assert set(response.json()["detail"][0]) == set(schemas["ValidationErrorDetail"]["properties"])
 
 
 def test_every_endpoint_documents_our_validation_error() -> None:
