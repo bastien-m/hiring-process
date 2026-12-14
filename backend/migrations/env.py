@@ -7,6 +7,7 @@ from sqlmodel import SQLModel
 
 from src.config import get_settings
 from src.database import build_engine
+from src.users import models as users_models  # noqa: F401
 
 # Autogenerate only sees tables whose module has been imported: import the modules defining them above,
 # and silence rule F401 on that line so that `just fix` does not remove the import as unused.
