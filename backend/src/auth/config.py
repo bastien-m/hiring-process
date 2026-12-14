@@ -17,7 +17,7 @@ class AuthSettings(BaseSettings):
     jwt_secret_file: Path = PROJECT_ROOT / "secrets" / "jwt_secret.txt"
     access_token_lifetime: timedelta = timedelta(minutes=15)
     refresh_token_lifetime: timedelta = timedelta(days=7)
-    # Only turn it off for a browser that refuses secure cookies on http://localhost
+    # Only turned off by `just dev`, because some browsers refuse secure cookies on http://localhost
     secure_cookie: bool = True
 
     @property
