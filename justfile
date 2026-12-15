@@ -1,8 +1,9 @@
 default:
     @just --list
 
+# Start the API locally, with cookies that work without https
 dev:
-    cd backend && uv run fastapi dev
+    cd backend && AUTH_SECURE_COOKIE=false uv run fastapi dev
 
 # lint, format, type
 check: 

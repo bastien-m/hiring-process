@@ -28,6 +28,16 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
+@pytest.fixture(scope="session", autouse=True)
+def jwt_secret(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """The secret used by the API during the tests, instead of the one in secrets/."""
+    secret = "test-secret-of-at-least-32-bytes-long"
+    secret_file = tmp_path_factory.mktemp("secrets") / "jwt_secret.txt"
+    secret_file.write_text(secret)
+    os.environ["AUTH_JWT_SECRET_FILE"] = str(secret_file)
+    return secret
+
+
 @pytest.fixture(scope="session")
 def alembic_config() -> Config:
     return Config(Path(__file__).parents[1] / "alembic.ini")
@@ -88,10 +98,13 @@ async def session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
 
 @asynccontextmanager
 async def running_client() -> AsyncIterator[AsyncClient]:
-    """A client for the started API. Set dependency overrides before: some are read at startup."""
+    """A client for the started API. Set dependency overrides before: some are read at startup.
+
+    In https, otherwise it wouldn't send back secure cookies.
+    """
     async with (
         LifespanManager(app) as manager,
-        AsyncClient(transport=ASGITransport(app=manager.app), base_url="http://test") as client,
+        AsyncClient(transport=ASGITransport(app=manager.app), base_url="https://test") as client,
     ):
         yield client
 

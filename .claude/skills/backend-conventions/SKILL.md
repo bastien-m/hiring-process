@@ -58,7 +58,7 @@ src/
 
 ## Database
 
-- Names in `snake_case`, tables in the singular (`candidate`, `job_offer`). SQLModel's default is the class name in lowercase without separators (`joboffer`), so set `__tablename__` for names of several words.
+- Names in `snake_case`, tables in the singular (`candidate`, `job_offer`). SQLModel's default is the class name in lowercase without separators (`joboffer`), so set `__tablename__` for names of several words, followed by `# pyright: ignore[reportAssignmentType]`: VS Code wrongly reports an error there.
 - Prefix tables that belong together (`interview`, `interview_feedback`).
 - `_at` suffix for datetimes, `_date` for dates.
 - Same name for the same foreign key in every table.
@@ -89,7 +89,24 @@ Global settings stay in `src/config.py`. When a domain has its own, give it a `B
 
 ## Authentication
 
-For JWT, use PyJWT. `python-jose` is unmaintained.
+Every endpoint requires a signed-in user, unless the card says it is public. Protect the whole router rather than each route, so that a new route can't be forgotten:
+
+```python
+from src.auth.dependencies import NOT_AUTHENTICATED_RESPONSE, CurrentUserDep
+
+router = APIRouter(
+    prefix="/candidates",
+    tags=["candidates"],
+    dependencies=[CurrentUserDep],
+    responses=NOT_AUTHENTICATED_RESPONSE,
+)
+```
+
+- A route that needs the user also takes `user: CurrentUserDep` as a parameter. The check still runs only once per request.
+- `NOT_AUTHENTICATED_RESPONSE` only documents the `401`. `CurrentUserDep` is what protects.
+- In a router that mixes public and protected routes, like the one of `auth`, put both on the protected routes instead.
+- Test that a protected router refuses a request without a token.
+- For JWT, use PyJWT. `python-jose` is unmaintained.
 
 ## Where we differ from the repository
 

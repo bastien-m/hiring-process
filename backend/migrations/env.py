@@ -5,6 +5,7 @@ from alembic import context
 from sqlalchemy import Connection
 from sqlmodel import SQLModel
 
+from src.auth import models as auth_models  # noqa: F401
 from src.config import get_settings
 from src.database import build_engine
 from src.users import models as users_models  # noqa: F401

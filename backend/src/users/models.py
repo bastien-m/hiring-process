@@ -7,7 +7,7 @@ from sqlmodel import Field, SQLModel
 
 class User(SQLModel, table=True):
     # The default name, user, is a reserved word in Postgres
-    __tablename__ = "user_account"
+    __tablename__ = "user_account"  # pyright: ignore[reportAssignmentType]
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     # Always lowercase, so that the unique constraint ignores case
